@@ -31,7 +31,14 @@
 
 ## Notes
 
-- Las 3 ambigüedades originales (cancelación/modificación de turnos, horarios de atención por
-  peluquero y determinación del precio del turno) fueron resueltas con el usuario y ya están
-  reflejadas en FR-015, FR-016, FR-017/FR-018 y en la sección de Assumptions. El checklist está
-  100% completo.
+- Sesión de `/speckit-clarify` (2026-12-13): se resolvieron 5 ambigüedades con el usuario (alta de
+  cuentas de peluquero, alcance del panel de administración sobre turnos, estado de los turnos
+  pasados, inclusión de cancelados en el historial, y prevención de doble reserva del mismo
+  cliente). Ver sección `## Clarifications` en spec.md.
+- A pedido del usuario, se resolvieron además los puntos de bajo impacto restantes (volumen/escala,
+  rendimiento, disponibilidad/observabilidad, accesibilidad/localización, notificaciones, rate
+  limiting) eligiendo en cada caso la opción más simple para el sistema; quedaron documentados como
+  Assumptions adicionales en spec.md (no como `## Clarifications`, al ser decisiones del asistente
+  y no respuestas directas del usuario a una pregunta puntual).
+- El checklist se mantiene en 16/16 (ya estaba completo antes de ambas rondas; los cambios
+  profundizaron el detalle sin introducir nuevas fallas de calidad).
