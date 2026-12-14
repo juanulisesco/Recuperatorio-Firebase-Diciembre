@@ -1,0 +1,380 @@
+openapi: 3.0.3
+info:
+  title: Ulicut - Reserva de turnos
+  version: 1.0.0
+  description: >
+    API REST de registro, sesión, reserva y administración de turnos. Fechas en hora local del
+    negocio, sin zona. Los horarios excepcionales se agregan en
+    `003-abm-turnos-disponibles` (extiende `HorarioDisponible`).
+servers:
+  - url: /api
+security:
+  - bearerAuth: []
+paths:
+  /clientes:
+    post:
+      summary: Registro público de un cliente
+      operationId: registrarCliente
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistroSolicitud' }
+      responses:
+        '201':
+          description: Cliente creado (es_peluquero = false, es_admin = false)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UsuarioRespuesta' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+    get:
+      summary: Lista de clientes (rol ADMIN)
+      operationId: listarClientes
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UsuarioRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+  /sesiones:
+    post:
+      summary: Inicio de sesión
+      operationId: iniciarSesion
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InicioSesionSolicitud' }
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SesionRespuesta' }
+        '401':
+          description: CREDENCIALES_INVALIDAS (sin indicar cuál dato falló)
+          content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  /sesiones/actual:
+    delete:
+      summary: Cierre de sesión (revoca el token actual)
+      operationId: cerrarSesion
+      responses:
+        '204': { description: Sesión cerrada }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /usuarios:
+    get:
+      summary: Lista de todos los usuarios (rol ADMIN)
+      operationId: listarUsuarios
+      responses:
+        '200':
+          description: Clientes y peluqueros
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/UsuarioRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+  /usuarios/actual:
+    get:
+      summary: Perfil del usuario autenticado
+      operationId: obtenerPerfil
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UsuarioRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /usuarios/actual/contrasenia:
+    put:
+      summary: Cambio de contraseña propia
+      operationId: cambiarContrasenia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CambioContraseniaSolicitud' }
+      responses:
+        '204': { description: Contraseña actualizada }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /peluqueros:
+    get:
+      summary: Lista de peluqueros (cualquier usuario autenticado)
+      operationId: listarPeluqueros
+      responses:
+        '200':
+          description: Solo datos públicos (id, nombre, apellido)
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/PersonaResumen' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+    post:
+      summary: Alta de un peluquero (rol ADMIN)
+      operationId: crearPeluquero
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegistroSolicitud' }
+      responses:
+        '201':
+          description: Peluquero creado (es_peluquero = true)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UsuarioRespuesta' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+  /peluqueros/{peluqueroId}/horarios-disponibles:
+    get:
+      summary: Horarios libres de un peluquero para un día (rol CLIENTE o ADMIN)
+      operationId: obtenerHorariosDisponibles
+      parameters:
+        - { name: peluqueroId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: fecha, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Vacía si es domingo o ya pasó; nunca incluye horarios reservados
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HorarioDisponible' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+  /servicios:
+    get:
+      summary: Catálogo de servicios y precios (cualquier usuario autenticado)
+      operationId: listarServicios
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ServicioRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+  /turnos:
+    post:
+      summary: >
+        Reserva de un turno. CLIENTE: reserva para sí (no envía clienteId). ADMIN: reserva en
+        nombre de un cliente existente (clienteId obligatorio).
+      operationId: reservarTurno
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReservaSolicitud' }
+      responses:
+        '201':
+          description: Turno reservado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TurnoRespuesta' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+    get:
+      summary: Todos los turnos con filtros (rol ADMIN)
+      operationId: listarTurnos
+      parameters:
+        - { name: peluqueroId, in: query, schema: { type: integer, format: int64 } }
+        - { name: clienteId, in: query, schema: { type: integer, format: int64 } }
+        - { name: fecha, in: query, schema: { type: string, format: date } }
+        - { name: estado, in: query, schema: { $ref: '#/components/schemas/EstadoTurno' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TurnoRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+  /turnos/mios:
+    get:
+      summary: Historial propio, todos los estados, más recientes primero (rol CLIENTE)
+      operationId: listarMisTurnos
+      responses:
+        '200':
+          description: Vacía si no tiene turnos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TurnoRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+  /turnos/agenda:
+    get:
+      summary: Turnos ocupados propios, por día y hora (rol PELUQUERO)
+      operationId: obtenerAgenda
+      parameters:
+        - { name: fecha, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Solo RESERVADO del peluquero autenticado; vacía si no tiene
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TurnoAgenda' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+  /turnos/{id}/cancelacion:
+    post:
+      summary: >
+        Cancela un turno RESERVADO. CLIENTE: solo propio y futuro. ADMIN: cualquiera.
+        Libera el horario del peluquero.
+      operationId: cancelarTurno
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200':
+          description: Turno cancelado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TurnoRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    EstadoTurno:
+      type: string
+      enum: [RESERVADO, CANCELADO]
+    RegistroSolicitud:
+      type: object
+      required: [nombre, apellido, email, contrasenia]
+      description: No acepta campos de rol; el rol lo define el endpoint
+      properties:
+        nombre: { type: string, minLength: 1, maxLength: 80 }
+        apellido: { type: string, minLength: 1, maxLength: 80 }
+        email: { type: string, format: email, maxLength: 254 }
+        contrasenia: { type: string, minLength: 8, maxLength: 72, format: password }
+    InicioSesionSolicitud:
+      type: object
+      required: [email, contrasenia]
+      properties:
+        email: { type: string, format: email }
+        contrasenia: { type: string, format: password }
+    CambioContraseniaSolicitud:
+      type: object
+      required: [contraseniaActual, contraseniaNueva]
+      properties:
+        contraseniaActual: { type: string, format: password }
+        contraseniaNueva: { type: string, minLength: 8, maxLength: 72, format: password }
+    SesionRespuesta:
+      type: object
+      properties:
+        token: { type: string }
+        expiraEn: { type: string, format: date-time }
+        usuario: { $ref: '#/components/schemas/UsuarioRespuesta' }
+    UsuarioRespuesta:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+        apellido: { type: string }
+        email: { type: string }
+        esPeluquero: { type: boolean }
+        esAdmin: { type: boolean }
+    PersonaResumen:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+        apellido: { type: string }
+    ServicioRespuesta:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        nombre: { type: string }
+        precio: { type: number, format: decimal }
+    HorarioDisponible:
+      type: object
+      properties:
+        fechaHoraInicio: { type: string, format: date-time }
+        fechaHoraFin: { type: string, format: date-time }
+        origen: { type: string, enum: [HABITUAL] }
+    ReservaSolicitud:
+      type: object
+      required: [peluqueroId, fechaHoraInicio, servicioId]
+      properties:
+        peluqueroId: { type: integer, format: int64 }
+        fechaHoraInicio: { type: string, format: date-time, description: 'Ej. 2026-12-18T10:00:00' }
+        servicioId: { type: integer, format: int64 }
+        clienteId:
+          type: integer
+          format: int64
+          description: Solo ADMIN; obligatorio para él y prohibido para CLIENTE
+    TurnoRespuesta:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        fechaHoraInicio: { type: string, format: date-time }
+        fechaHoraFin: { type: string, format: date-time }
+        peluquero: { $ref: '#/components/schemas/PersonaResumen' }
+        cliente: { $ref: '#/components/schemas/PersonaResumen' }
+        servicio: { $ref: '#/components/schemas/ServicioRespuesta' }
+        precio: { type: number, format: decimal }
+        estado: { $ref: '#/components/schemas/EstadoTurno' }
+        esPasado: { type: boolean, description: 'inicio anterior a la hora actual' }
+    TurnoAgenda:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        fechaHoraInicio: { type: string, format: date-time }
+        fechaHoraFin: { type: string, format: date-time }
+        clienteNombre: { type: string }
+        clienteApellido: { type: string }
+        servicio: { type: string }
+    Error:
+      type: object
+      properties:
+        codigo:
+          type: string
+          enum:
+            - VALIDACION
+            - EMAIL_DUPLICADO
+            - CREDENCIALES_INVALIDAS
+            - ACCESO_DENEGADO
+            - FECHA_PASADA
+            - FUERA_DE_JORNADA
+            - HORARIO_NO_DISPONIBLE
+            - CLIENTE_CON_TURNO_SIMULTANEO
+            - TURNO_NO_CANCELABLE
+            - TURNO_YA_CANCELADO
+            - NO_ENCONTRADO
+            - NO_AUTENTICADO
+        mensaje: { type: string, description: Mensaje en español para el usuario }
+  responses:
+    SolicitudInvalida:
+      description: Datos inválidos (incluye FECHA_PASADA y FUERA_DE_JORNADA)
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NoAutenticado: { description: Sin sesión válida o sesión cerrada }
+    Prohibido: { description: El rol no permite la acción (incluye TURNO_NO_CANCELABLE de otro cliente o pasado) }
+    NoEncontrado: { description: Recurso inexistente }
+    Conflicto:
+      description: EMAIL_DUPLICADO, HORARIO_NO_DISPONIBLE, CLIENTE_CON_TURNO_SIMULTANEO o TURNO_YA_CANCELADO
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }

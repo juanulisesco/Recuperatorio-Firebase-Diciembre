@@ -1,0 +1,57 @@
+openapi: 3.0.3
+info:
+  title: Ulicut - Estado del backend
+  version: 1.0.0
+  description: >
+    Rutas públicas de verificación del backend publicado en Policloud. Hacen una comprobación real
+    de acceso a la base de datos y no exponen credenciales ni parámetros internos.
+servers:
+  - url: /
+security: []
+paths:
+  /:
+    get:
+      summary: Página de verificación (HTML en español)
+      description: >
+        La dirección web del backend lleva aquí. Muestra "Ulicut backend: funcionando
+        correctamente" si puede operar con sus datos; en caso contrario muestra un aviso de
+        problema.
+      operationId: paginaEstado
+      responses:
+        '200':
+          description: Backend y base de datos operativos
+          content:
+            text/html:
+              schema: { type: string }
+        '503':
+          description: El backend corre pero no puede operar con sus datos
+          content:
+            text/html:
+              schema: { type: string }
+  /health:
+    get:
+      summary: Chequeo de salud para la plataforma y el pipeline
+      operationId: salud
+      responses:
+        '200':
+          description: Operativo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Salud' }
+        '503':
+          description: No puede operar con sus datos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Salud' }
+components:
+  schemas:
+    Salud:
+      type: object
+      required: [estado, version]
+      properties:
+        estado:
+          type: string
+          enum: [ok, error]
+        version:
+          type: string
+          description: SHA del commit de la imagen en ejecución (`desconocida` en desarrollo local)

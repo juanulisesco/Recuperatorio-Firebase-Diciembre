@@ -1,5 +1,13 @@
 <!--
 Sync Impact Report
+- Version change: 1.1.0 → 1.2.0 (enmienda MINOR, 2026-12-14)
+- Pila del frontend ampliada: TypeScript, Vite, React Router, Vitest, React Testing Library y jsdom.
+  El frontend vive en `Recuperatorio-Firebase-Front/` (repositorio propio).
+- Version change: 1.0.0 → 1.1.0 (enmienda MINOR, 2026-12-14)
+- Pila tecnológica ampliada para la etapa de backend: Flyway (migraciones versionadas, Principio VII),
+  Bean Validation, Spring Security OAuth2 Resource Server (JWT), springdoc-openapi (Swagger UI, solo
+  fuera de producción), Maven y PostgreSQL embebido (zonky) para pruebas de integración sin Docker.
+- Pendiente de futuras enmiendas: frontend (React Router, Vite, TypeScript) e infraestructura.
 - Version change: (sin ratificar / plantilla en blanco) → 1.0.0
 - Ratificación inicial de la constitución del proyecto Ulicut.
 - Principios añadidos:
@@ -101,9 +109,15 @@ cambios sin documentar generan desincronización entre el equipo y el sistema re
 - **Backend**: Java con Spring Boot (incluye Spring Web, Spring Data JPA y Spring Security para el
   control de acceso por rol). Decisión ya tomada para el proyecto.
 - **Frontend**: React (aplicación de página única — SPA), consumiendo la API exclusivamente vía
-  HTTP/JSON. Decisión ya tomada para el proyecto.
+  HTTP/JSON. Decisión ya tomada para el proyecto. Herramientas (enmienda 1.2.0): React 18,
+  TypeScript, Vite, React Router, CSS propio sin librería de UI, y para pruebas Vitest, React Testing
+  Library y jsdom. Vive en `Recuperatorio-Firebase-Front/` (repositorio propio).
 - **Persistencia**: PostgreSQL como única base de datos relacional del sistema. Decisión ya tomada
-  para el proyecto.
+  para el proyecto. Las migraciones se versionan con Flyway (`backend/src/main/resources/db/migration`).
+- **Herramientas del backend (enmienda 1.1.0)**: Java 21, Maven, Spring Boot 3.5.x, Bean Validation,
+  Spring Security OAuth2 Resource Server (JWT HS256), springdoc-openapi (Swagger UI, habilitado solo
+  fuera de producción) y, para pruebas de integración sin Docker, PostgreSQL embebido de zonky
+  (`io.zonky.test:embedded-postgres`), equivalente a Testcontainers en cuanto a usar PostgreSQL real.
 - **Infraestructura y despliegue**: **PENDIENTE.** Aún no se ha definido proveedor de hosting,
   servicio cloud, servidor, contenedores ni herramientas de CI/CD. Esta constitución
   deliberadamente NO fija ninguna tecnología de infraestructura como decisión definitiva; debe
@@ -190,4 +204,4 @@ esté en conflicto con ella.
   arquitectura detallada, respectivamente) NO deben tratarse como aprobadas hasta que se resuelvan
   mediante una enmienda explícita que actualice esta constitución.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-13 | **Last Amended**: 2026-12-13
+**Version**: 1.2.0 | **Ratified**: 2026-12-13 | **Last Amended**: 2026-12-14

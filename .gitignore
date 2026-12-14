@@ -1,2 +1,9 @@
 __pycache__/
 *.pyc
+backend/target/
+frontend/node_modules/
+frontend/dist/
+.env
+Recuperatorio-Firebase-Front/
+usuarios
+Recuperatorio-Firebase-Diciembre

@@ -1,0 +1,170 @@
+openapi: 3.0.3
+info:
+  title: Ulicut - Horarios excepcionales
+  version: 1.0.0
+  description: >
+    ABM de turnos disponibles en horarios excepcionales (solo administrador) y extensión de la
+    consulta de horarios disponibles para clientes. Fechas en hora local del negocio, sin zona.
+servers:
+  - url: /api
+security:
+  - bearerAuth: []
+paths:
+  /horarios-excepcionales:
+    post:
+      summary: Alta de un horario excepcional (rol ADMIN)
+      operationId: crearHorarioExcepcional
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HorarioExcepcionalSolicitud' }
+      responses:
+        '201':
+          description: Creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HorarioExcepcionalRespuesta' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+    get:
+      summary: Listado con filtros (rol ADMIN)
+      operationId: listarHorariosExcepcionales
+      parameters:
+        - { name: peluqueroId, in: query, required: false, schema: { type: integer, format: int64 } }
+        - { name: fecha, in: query, required: false, schema: { type: string, format: date } }
+        - { name: estado, in: query, required: false, schema: { $ref: '#/components/schemas/EstadoHorario' } }
+      responses:
+        '200':
+          description: Lista (vacía si no hay resultados); solo horarios activos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HorarioExcepcionalRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+  /horarios-excepcionales/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    get:
+      summary: Detalle (rol ADMIN)
+      operationId: obtenerHorarioExcepcional
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HorarioExcepcionalRespuesta' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+    put:
+      summary: Modificación de un horario LIBRE (rol ADMIN)
+      operationId: modificarHorarioExcepcional
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HorarioExcepcionalSolicitud' }
+      responses:
+        '200':
+          description: Modificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HorarioExcepcionalRespuesta' }
+        '400': { $ref: '#/components/responses/SolicitudInvalida' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+    delete:
+      summary: Baja lógica de un horario LIBRE (rol ADMIN)
+      operationId: eliminarHorarioExcepcional
+      responses:
+        '204': { description: Eliminado }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+  /peluqueros/{peluqueroId}/horarios-disponibles:
+    get:
+      summary: >
+        Horarios disponibles de un peluquero para un día, habituales y excepcionales
+        (extiende el contrato de 001; rol CLIENTE o ADMIN)
+      operationId: obtenerHorariosDisponibles
+      parameters:
+        - { name: peluqueroId, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: fecha, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Horarios libres y futuros ordenados por inicio
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/HorarioDisponible' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer }
+  schemas:
+    EstadoHorario:
+      type: string
+      enum: [LIBRE, RESERVADO]
+    HorarioExcepcionalSolicitud:
+      type: object
+      required: [peluqueroId, fechaHoraInicio]
+      properties:
+        peluqueroId: { type: integer, format: int64 }
+        fechaHoraInicio:
+          type: string
+          format: date-time
+          description: Hora local, segundos en 0; ej. 2026-12-20T20:17:00
+    HorarioExcepcionalRespuesta:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        peluqueroId: { type: integer, format: int64 }
+        peluqueroNombre: { type: string }
+        fechaHoraInicio: { type: string, format: date-time }
+        fechaHoraFin: { type: string, format: date-time }
+        estado: { $ref: '#/components/schemas/EstadoHorario' }
+        turnoId:
+          type: integer
+          format: int64
+          nullable: true
+          description: Turno que lo reserva, si estado = RESERVADO
+    HorarioDisponible:
+      type: object
+      properties:
+        fechaHoraInicio: { type: string, format: date-time }
+        fechaHoraFin: { type: string, format: date-time }
+        origen: { type: string, enum: [HABITUAL, EXCEPCIONAL] }
+    Error:
+      type: object
+      properties:
+        codigo:
+          type: string
+          enum:
+            - VALIDACION
+            - PELUQUERO_INEXISTENTE
+            - FECHA_PASADA
+            - SOLAPAMIENTO_JORNADA_HABITUAL
+            - SOLAPAMIENTO_HORARIO_EXCEPCIONAL
+            - HORARIO_RESERVADO
+        mensaje: { type: string, description: Mensaje en español para el usuario }
+  responses:
+    SolicitudInvalida:
+      description: Datos inválidos (incluye FECHA_PASADA y PELUQUERO_INEXISTENTE)
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NoAutenticado: { description: Sin sesión válida }
+    Prohibido: { description: El usuario no tiene rol ADMIN }
+    NoEncontrado: { description: Recurso inexistente o dado de baja }
+    Conflicto:
+      description: SOLAPAMIENTO_JORNADA_HABITUAL, SOLAPAMIENTO_HORARIO_EXCEPCIONAL o HORARIO_RESERVADO
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
